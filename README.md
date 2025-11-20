@@ -43,7 +43,7 @@ $$
  <div align="center" ><img width="70%" alt="image" src="https://github.com/user-attachments/assets/b6697ba5-b0b3-4c0e-ab38-031cb1340058" /></div>
 
 #### 3단계: 필터링을 통한 좌표 안정화
-보정된 거리값들을 LSM(Least Squares Method) 알고리즘에 적용하여 2D 좌표를 계산한 후, **Median 필터**와 **Kalman 필터**를 순차적으로 적용하여 최종 좌표의 노이즈와 지터를 제거하고 안정성을 확보합니다.
+보정된 거리값들을 활용하여 2D 좌표를 계산한 후, **Median 필터**와 **Kalman 필터**를 순차적으로 적용하여 최종 좌표의 노이즈와 지터를 제거하고 안정성을 확보합니다.
 
 > **[기존 DS-TWR vs NEW DS-TWR 좌표 비교]**
 
