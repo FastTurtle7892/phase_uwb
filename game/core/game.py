@@ -1,8 +1,7 @@
 import pygame
 import random
-from settings import * 
+from settings import *
 import time
-import rclpy
 from objects import *
 
 # Generate balloons
@@ -11,9 +10,15 @@ def generate_random_balloon():
     return Balloon(image_path, color, size=(50, 70)) 
 
 # Game Loop
-def game_loop(screen, node, camera, balloons, camera_pointer, uwb_pointer):
+def game_loop(screen, node, camera, balloons, camera_pointer, uwb_pointer, telemetry=None):
     clock = pygame.time.Clock()
     running = True
+
+    # 정확도 지표 누적용 (비전 포인터를 기준값으로 삼아, UWB 포인터가
+    # 화면 픽셀 기준 ACCURACY_RADIUS_CM 이내였던 프레임 비율을 계산)
+    within_threshold_count = 0
+    compared_count = 0
+    accuracy_threshold_px = ACCURACY_RADIUS_CM * PIXELS_PER_CM
 
     # Background : camera covered
     bg_covered = pygame.image.load(CAMERA_COVERED)
@@ -37,7 +42,7 @@ def game_loop(screen, node, camera, balloons, camera_pointer, uwb_pointer):
             if event.type == pygame.MOUSEBUTTONDOWN:
                 mouse_pos = pygame.mouse.get_pos()
                 if button_home.collidepoint(mouse_pos):
-                    return "menu"  
+                    return "menu", None
                     
         # When 4 Big Balloons disappeared
         if initial_phase and not balloons:
@@ -59,9 +64,9 @@ def game_loop(screen, node, camera, balloons, camera_pointer, uwb_pointer):
             else:
                 balloon.update() 
 
-	# ROS 2
-        rclpy.spin_once(node, timeout_sec=0.01)
-        
+	# UWB (MQTT 구독은 uwb.py의 paho-mqtt 백그라운드 스레드가 처리하므로
+	# 여기서 별도로 폴링/spin할 필요 없이 node.filtered_position만 읽으면 된다)
+
         # Count Game Limit Time
         elapsed_time = time.time() - s_time
         remaining_time = max(0, TIME_LIMIT - int(elapsed_time))
@@ -90,13 +95,27 @@ def game_loop(screen, node, camera, balloons, camera_pointer, uwb_pointer):
                 camera_pointer.update((camera_x, camera_y))
 
 	# Get uwb coordinates
-        uwb_x, uwb_y = None, None  
+        uwb_x, uwb_y = None, None
         uwb_position = node.filtered_position
         if uwb_position is not None:
             uwb_x, uwb_y, uwb_z = uwb_position
             uwb_x = uwb_x * WIDTH - 150
             uwb_y = HEIGHT - uwb_y * HEIGHT + 100
             uwb_pointer.update((uwb_x, uwb_y))
+
+        # 정확도 비교: 두 포인터가 동시에 검출된 프레임에서만 비전 기준 근접 여부를 누적
+        if camera_x is not None and camera_y is not None and uwb_x is not None and uwb_y is not None:
+            dist_px = ((camera_x - uwb_x) ** 2 + (camera_y - uwb_y) ** 2) ** 0.5
+            compared_count += 1
+            if dist_px <= accuracy_threshold_px:
+                within_threshold_count += 1
+
+        if telemetry is not None:
+            telemetry.log_sample(
+                elapsed_time,
+                (uwb_x, uwb_y) if uwb_x is not None else None,
+                (camera_x, camera_y) if camera_x is not None else None,
+            )
 
 	# Draw balloons and vision/uwb pointers
         for balloon in balloons:
@@ -129,5 +148,6 @@ def game_loop(screen, node, camera, balloons, camera_pointer, uwb_pointer):
 
         pygame.display.flip()
         clock.tick(30)
-    
-    return score
+
+    accuracy_pct = (within_threshold_count / compared_count * 100) if compared_count > 0 else None
+    return score, accuracy_pct

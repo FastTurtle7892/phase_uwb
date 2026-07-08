@@ -1,5 +1,11 @@
+import os
+import sys
+# core/ 안에서 형제 폴더인 transport/ 패키지(game/transport/)를 import하려면
+# game/ 디렉토리가 sys.path에 있어야 한다. core/*.py 파일들끼리(settings, init 등)는
+# 스크립트 실행 시 자동으로 추가되는 core/ 자체 경로로 해결되므로 문제 없음.
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
 import pygame
-import rclpy
 from settings import *
 from init import *
 from menu import *
@@ -16,8 +22,9 @@ import time
 # State : menu, play, score, ranking
 def main():
     try:
-        screen, node, camera, balloons, camera_pointer, uwb_pointer = initialize_game()
-        game_state = "menu"  
+        screen, node, camera, balloons, camera_pointer, uwb_pointer, telemetry = initialize_game()
+        game_state = "menu"
+        accuracy_pct = None
 
         while game_state != "quit":
             if game_state == "menu":
@@ -25,20 +32,22 @@ def main():
                 if menu_result == "start":
                     user_id = get_user_id(screen)
                     if not user_id:
-                        break 
+                        break
                     game_state = "play"
                 elif menu_result == "ranking":
                     game_state = "ranking"
             elif game_state == "play":
-                score = game_loop(screen, node, camera, balloons, camera_pointer, uwb_pointer)
+                telemetry.start_session(user_id)
+                score, accuracy_pct = game_loop(screen, node, camera, balloons, camera_pointer, uwb_pointer, telemetry)
                 balloons = initialize_balloons()
                 if(score != "menu"):
-                    save_to_ranking(user_id, score)  
-                    game_state = "score"  
+                    telemetry.end_session(score, accuracy_pct)
+                    save_to_ranking(user_id, score)
+                    game_state = "score"
                 else:
                     game_state = score
             elif game_state == "score":
-                final_result = show_final_screen(screen, score)
+                final_result = show_final_screen(screen, score, accuracy_pct)
                 if final_result == "menu":
                     game_state = "menu"
                 elif final_result == "retry":
@@ -54,7 +63,8 @@ def main():
         print("게임이 종료되었습니다.")
     finally:
         camera.release()
-        rclpy.shutdown()
+        node.disconnect()  # MQTT client loop_stop + disconnect (rclpy.shutdown() 대체)
+        telemetry.close()
         pygame.quit()
 
 

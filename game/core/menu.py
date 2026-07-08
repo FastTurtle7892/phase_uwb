@@ -1,5 +1,5 @@
 import pygame
-from settings import MENU_IMAGE, INPUT_ID, FINAL_SCORE, WIDTH, HEIGHT
+from settings import MENU_IMAGE, INPUT_ID, FINAL_SCORE, WIDTH, HEIGHT, ACCURACY_RADIUS_CM
 
 # Main menu : Splash Screen
 def main_menu(screen):
@@ -71,15 +71,21 @@ def get_user_id(screen):
         screen.blit(text_surface, (input_box.x + 20, input_box.y + 10))
         pygame.display.flip()
 
-# Final Screen : Show Final Score   
-def show_final_screen(screen, score):
+# Final Screen : Show Final Score + UWB tracking accuracy (vision 기준 근접률)
+def show_final_screen(screen, score, accuracy_pct=None):
     clock = pygame.time.Clock()
     running = True
 
     background = pygame.image.load(FINAL_SCORE).convert_alpha()
     background = pygame.transform.scale(background, (WIDTH, HEIGHT))
 
-    font_score = pygame.font.SysFont("arial", 70, bold=True)  
+    font_score = pygame.font.SysFont("arial", 70, bold=True)
+    font_accuracy = pygame.font.SysFont("arial", 26, bold=True)
+
+    if accuracy_pct is not None:
+        accuracy_str = f"UWB 정확도 (비전 기준 {ACCURACY_RADIUS_CM:.0f}cm 이내): {accuracy_pct:.1f}%"
+    else:
+        accuracy_str = "UWB 정확도: 측정 샘플 없음"
 
     buttons = {
         "home": pygame.Rect(40, 10, 150, 50), 
@@ -103,10 +109,11 @@ def show_final_screen(screen, score):
                     return "ranking"  
 
         screen.blit(background, (0, 0))
-        score_text = font_score.render(f"{score:03}", True, (255, 255, 255))  
+        score_text = font_score.render(f"{score:03}", True, (255, 255, 255))
+        accuracy_text = font_accuracy.render(accuracy_str, True, (255, 255, 0))
 
-        screen.blit(score_text, (350, 262)) 
+        screen.blit(score_text, (350, 262))
+        screen.blit(accuracy_text, (WIDTH // 2 - accuracy_text.get_width() // 2, 340))
 
         pygame.display.flip()
-        clock.tick(30)
         clock.tick(30)

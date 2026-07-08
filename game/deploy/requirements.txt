@@ -1,0 +1,22 @@
+# UWB Phase Correction Game - combined dependencies
+# Required packages differ depending on settings.py's UWB_TRANSPORT / ACQUISITION_MODE.
+
+# --- Core (all modes) ---
+pygame==2.6.1
+opencv-python==4.10.0.84
+mediapipe==0.10.18
+numpy==1.26.4
+filterpy==1.4.5
+
+# --- UWB_TRANSPORT = "mqtt" (default, no hardware needed, OS-independent) ---
+paho-mqtt>=2.1.0
+
+# --- UWB_TRANSPORT = "ros2" (real UWB hardware path) ---
+# rclpy / std_msgs are not PyPI packages - they come from a ROS2 distro
+# (Humble/Jazzy, etc.) via apt/rosdep. `pip install -r requirements.txt`
+# will NOT install these two (kept here for reference only):
+#   - rclpy      (bundled with ROS2 install)
+#   - std_msgs   (e.g. sudo apt install ros-<distro>-std-msgs)
+
+# --- ACQUISITION_MODE = "serial" (only needed when reading real UWB hardware directly) ---
+# pyserial>=3.5

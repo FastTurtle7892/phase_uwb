@@ -1,11 +1,13 @@
+import os
 import pygame
-from settings import RANKING, WIDTH, HEIGHT
+from settings import RANKING, WIDTH, HEIGHT, RANKING_FILE, DATA_DIR
 
 # Save id & score to .txt file
 def save_to_ranking(user_id, score):
     try:
-        with open("ranking.txt", "a") as file:
-            file.write(f"{user_id} {score}\n")  
+        os.makedirs(DATA_DIR, exist_ok=True)  # data/ 폴더 없으면 생성 (폴더 재정리 이후 대비)
+        with open(RANKING_FILE, "a") as file:
+            file.write(f"{user_id} {score}\n")
         print("Saved!!")
     except Exception as e:
         print(f"Err: {e}")
@@ -21,9 +23,9 @@ def show_ranking_screen(screen):
 
     # Show rankings up to 8th 
     try:
-        with open("ranking.txt", "r") as file:
-            rankings = [line.strip().split(" ") for line in file.readlines()]  
-        rankings = sorted(rankings, key=lambda x: int(x[1]), reverse=True)[:8]  
+        with open(RANKING_FILE, "r") as file:
+            rankings = [line.strip().split(" ") for line in file.readlines()]
+        rankings = sorted(rankings, key=lambda x: int(x[1]), reverse=True)[:8]
     except FileNotFoundError:
         rankings = []
 
